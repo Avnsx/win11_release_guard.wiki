@@ -32,13 +32,15 @@ No. Policy JSON, signatures, manifests, dashboard files, and public keys are non
 
 The repository uses GPL-3.0. The full license text lives in `LICENSE.txt` and is included in validated clean source archives.
 
-## Does PyPI publishing need a PyPI token?
+## Do I need a PyPI API token?
 
-No. The current publish workflow uses PyPI Trusted Publishing with GitHub Actions OIDC. Configure PyPI with project `win11_release_guard`, owner `Avnsx`, repository `win11_release_guard`, workflow `pypi-publish.yml`, and environment `pypi`.
+No. The current publish workflow uses PyPI Trusted Publishing with GitHub Actions OIDC. Configure PyPI with project `win11_release_guard`, owner `Avnsx`, repository `win11_release_guard`, workflow `pypi-publish.yml`, and environment `pypi`. Do not paste publishing tokens, usernames, passwords, or credentialed repository URLs into workflow YAML.
 
 ## Does local wiki source publish automatically?
 
-No. The repository `wiki/` folder is source/staging only. Push the live GitHub Wiki repository separately when explicitly intended.
+To GitHub Pages, yes: `publish-policy.yml` renders `wiki/*.md` into the static Pages Wiki under `/wiki/`.
+
+To the GitHub internal Wiki repository, use `.github/workflows/sync-wiki.yml`. Manual runs default to dry-run and upload a Markdown artifact; tag runs and manual non-dry-runs attempt to push `wiki/*.md` to the same repository's `.wiki.git` remote with the built-in Actions token.
 
 ## Does a Pending Trusted Publisher reserve the package name?
 
@@ -58,4 +60,4 @@ Static Pages output can become old without re-rendering. The page embeds generat
 
 ## Related Pages
 
-[[Home]] | [[Quick Start|Quick-Start]] | [[Troubleshooting]]
+[Home](Home) | [Quick Start](Quick-Start) | [Troubleshooting](Troubleshooting)

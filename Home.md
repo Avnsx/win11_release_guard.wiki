@@ -4,18 +4,20 @@ Windows 11 Release Guard helps administrators decide whether an existing Windows
 
 README is the quick entry. This wiki is the deep dive. Code, tests, workflows, and `AGENTS.md` remain source of truth.
 
+![Windows 11 Release Guard GitHub Pages dashboard overview](https://raw.githubusercontent.com/Avnsx/win11_release_guard/main/assets/images/windows-11-release-guard-hero-dashboard.png)
+
 ---
 
 ## Pick Your Path
 
 | You are | Start here | Why |
 | --- | --- | --- |
-| New user | [[Quick Start|Quick-Start]] | Install, run, and verify quickly. |
-| Admin / RMM user | [[CLI and RMM Usage|CLI-and-RMM-Usage]] | JSON output, exit codes, strict-production mode. |
-| Maintainer | [[Build, Test and Release|Build-Test-and-Release]] | Local gates, CI, public feed checks. |
-| Release manager | [[Tagged Release Lane|Tagged-Release-Lane]] | Clean archive release path. |
-| Package maintainer | [[Tagged Release Lane|Tagged-Release-Lane]] | PyPI Trusted Publishing values and tag-gated publish path. |
-| Future agent | [[Agent Chokepoints|Agent-Chokepoints]] | Regression traps and required smoke tests. |
+| New user | [Quick Start](Quick-Start) | Install, run, and verify quickly. |
+| Admin / RMM user | [CLI and RMM Usage](CLI-and-RMM-Usage) | JSON output, exit codes, strict-production mode. |
+| Maintainer | [Build, Test and Release](Build-Test-and-Release) | Local gates, CI, public feed checks. |
+| Release manager | [Tagged Release Lane](Tagged-Release-Lane) | Clean archive release path. |
+| Package maintainer | [Tagged Release Lane](Tagged-Release-Lane) | PyPI Trusted Publishing values and tag-gated publish path. |
+| Future agent | [Agent Chokepoints](Agent-Chokepoints) | Regression traps and required smoke tests. |
 
 ## What This Solves
 
@@ -31,17 +33,17 @@ README is the quick entry. This wiki is the deep dive. Code, tests, workflows, a
 
 | Page | Contents |
 | --- | --- |
-| [[Architecture]] | Runtime flow, source hierarchy, module boundaries. |
-| [[Policy Feed and Trust Model|Policy-Feed-and-Trust-Model]] | Signed JSON, Ed25519, manifest, key rotation, JSON hardening. |
-| [[Local Windows Detection|Local-Windows-Detection]] | Build-first detection, local signals, WUA role. |
-| [[GitHub Pages Dashboard|GitHub-Pages-Dashboard]] | Static dashboard and public endpoint contract. |
-| [[Source Diagnostics|Source-Diagnostics]] | Parser/source drift events and publish gate semantics. |
-| [[Anti-Static Freshness|Anti-Static-Freshness]] | `generated_at_epoch_s`, `Date.now()`, 14/45-day gates. |
-| [[Configuration]] | Recommended defaults, knobs, fallback behavior. |
-| [[Release v0.3.0|Release-v0.3.0]] | Release highlights, changed areas, verify commands. |
-| [[Safe Exports and Clean Archives|Safe-Exports-and-Clean-Archives]] | Source ZIP rules and validation. |
-| [[Troubleshooting]] | Check/action tables for common failures. |
-| [[FAQ]] | Short answers to common questions. |
+| [Architecture](Architecture) | Runtime flow, source hierarchy, module boundaries. |
+| [Policy Feed and Trust Model](Policy-Feed-and-Trust-Model) | Signed JSON, Ed25519, manifest, key rotation, JSON hardening. |
+| [Local Windows Detection](Local-Windows-Detection) | Build-first detection, local signals, WUA role. |
+| [GitHub Pages Dashboard](GitHub-Pages-Dashboard) | Static dashboard and public endpoint contract. |
+| [Source Diagnostics](Source-Diagnostics) | Parser/source drift events and publish gate semantics. |
+| [Anti-Static Freshness](Anti-Static-Freshness) | `generated_at_epoch_s`, `Date.now()`, 14/45-day gates. |
+| [Configuration](Configuration) | Recommended defaults, knobs, fallback behavior. |
+| [Release v0.3.1](Release-v0.3.1) | Release highlights, changed areas, verify commands. |
+| [Safe Exports and Clean Archives](Safe-Exports-and-Clean-Archives) | Source ZIP rules and validation. |
+| [Troubleshooting](Troubleshooting) | Check/action tables for common failures. |
+| [FAQ](FAQ) | Short answers to common questions. |
 
 ## Core Concepts In One Screen
 
@@ -73,9 +75,10 @@ python -m win11_release_guard --check-public-pages
 | Repository | https://github.com/Avnsx/win11_release_guard |
 | README | https://github.com/Avnsx/win11_release_guard/blob/main/README.md |
 | Pages dashboard | https://avnsx.github.io/win11_release_guard/ |
+| Pages changelog | https://avnsx.github.io/win11_release_guard/wiki/changelog/ |
 | Public policy JSON | https://avnsx.github.io/win11_release_guard/windows-release-policy.json |
 | Releases | https://github.com/Avnsx/win11_release_guard/releases |
-| Release v0.3.0 | [[Release v0.3.0|Release-v0.3.0]] |
+| Release v0.3.1 | [Release v0.3.1](Release-v0.3.1) |
 | License | https://github.com/Avnsx/win11_release_guard/blob/main/LICENSE.txt |
 
-The local `wiki/` folder is source/staging for GitHub Wiki pages. It does not auto-publish to the live GitHub Wiki.
+The local `wiki/` folder is source for the static Pages Wiki and source/staging for GitHub internal Wiki pages. The Pages workflow renders it to `/wiki/`; `.github/workflows/sync-wiki.yml` can mirror the same `wiki/*.md` Markdown into the live GitHub internal Wiki or produce a dry-run artifact for manual sync fallback.

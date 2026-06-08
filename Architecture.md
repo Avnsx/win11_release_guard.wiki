@@ -2,6 +2,8 @@
 
 Use this to understand the current codebase shape before changing runtime behavior, policy generation, signing, or Pages output.
 
+![Windows 11 Release Guard architecture flow from Microsoft public sources to fleet verdict](https://raw.githubusercontent.com/Avnsx/win11_release_guard/main/assets/images/windows-11-release-guard-architecture-flow.png)
+
 ---
 
 ## Flow
@@ -27,13 +29,19 @@ Use this to understand the current codebase shape before changing runtime behavi
 | 5 | Local Windows probes | Installed-state detection only. |
 | 6 | WUA / logs / packages | Explanation only. |
 
+Source Diagnostics and workflow-synced GitHub Issues are source/publish
+troubleshooting evidence only. They may explain parser drift, source freshness,
+or ticket status, but they do not override signed policy trust or runtime
+compliance verdicts.
+
 ## Rules
 
 | Do | Do not |
 | --- | --- |
 | Keep runtime JSON-first. | Parse Microsoft HTML in normal runtime mode. |
 | Keep generator parsing centralized. | Duplicate upstream parsing in clients. |
-| Preserve raw admin diagnostics. | Hide surprising local values. |
+| Preserve raw admin diagnostics behind explicit opt-ins when default JSON compacts bulky Panther/setup log tails; keep Panther collection fixed-path, tail-bounded, and guarded by a generous total cap. | Hide surprising local values. |
+| Keep Source Diagnostics and GitHub Issues as diagnostic context. | Treat issue labels or dashboard diagnostics as compliance authority. |
 | Add public API fields compatibly. | Break `/api/v1` paths or remove existing contract fields. |
 
 ## Verify
@@ -46,4 +54,4 @@ python tools/check_project_identity.py
 
 ## Related Pages
 
-[[Home]] | [[Policy Feed and Trust Model|Policy-Feed-and-Trust-Model]] | [[Local Windows Detection|Local-Windows-Detection]]
+[Home](Home) | [Policy Feed and Trust Model](Policy-Feed-and-Trust-Model) | [Local Windows Detection](Local-Windows-Detection)

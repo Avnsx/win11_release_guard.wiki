@@ -40,12 +40,13 @@ python -m win11_release_guard --self-test
 Use this before enabling PyPI publication or handing off a release candidate:
 
 ```powershell
+python -m pip install -e ".[test]"
 python -m pip install --upgrade build twine
 python -m build
 python -m twine check dist/*
 ```
 
-`dist/` is generated output. Do not commit it.
+`python -m build` creates wheel and sdist artifacts under generated `dist/`. Do not commit `dist/`.
 
 ## Deployment-Affecting Gate
 
@@ -73,18 +74,22 @@ git diff --name-only
 
 Also run the prompt-specific Markdown stale-wording scans before handoff and resolve every hit instead of explaining it away.
 
-The repository `wiki/` folder is GitHub Wiki source/staging only. It does not auto-publish to the live GitHub Wiki; push the live wiki repository separately only when explicitly intended.
+The repository `wiki/` folder is source for the static Pages Wiki and GitHub Wiki source/staging. `publish-policy.yml` renders it to Pages under `/wiki/`; `.github/workflows/sync-wiki.yml` mirrors the same `wiki/*.md` Markdown to the live GitHub internal Wiki when explicitly run as a non-dry-run or triggered by a `vX.Y.Z` tag. Manual dry-runs upload a Markdown artifact for fallback sync. If the live Wiki push fails, the Wiki sync workflow must stay visibly failed while the clean Markdown artifact remains available for manual application.
 
 ## PyPI Publishing Check
 
 | Check | Rule |
 | --- | --- |
 | Trusted Publisher values | Project `win11_release_guard`, owner `Avnsx`, repository `win11_release_guard`, workflow `pypi-publish.yml`, environment `pypi`. |
+| PyPI project | `https://pypi.org/project/win11_release_guard/` |
 | Trigger | Manual dispatch without a tag is build-only; manual dispatch with an existing `vX.Y.Z` tag, or a published GitHub Release, can publish. No normal push. |
+| Publishing model | PyPI Trusted Publishing / GitHub OIDC. |
 | Permission | `id-token: write` in the publish job only. |
 | Credential rule | No PyPI API token, Twine password, username, or credentialed URL. |
+| Package artifacts | Wheel and sdist from generated `dist/`, checked by Twine before publish. |
 | Name availability | If PyPI already owns the name under another owner, stop and report. |
+| TestPyPI | Not configured in this workflow. |
 
 ## Related Pages
 
-[[Home]] | [[Tagged Release Lane|Tagged-Release-Lane]] | [[Safe Exports and Clean Archives|Safe-Exports-and-Clean-Archives]]
+[Home](Home) | [Tagged Release Lane](Tagged-Release-Lane) | [Safe Exports and Clean Archives](Safe-Exports-and-Clean-Archives)
