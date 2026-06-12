@@ -41,7 +41,7 @@ README is the quick entry. This wiki is the deep dive. Code, tests, workflows, a
 | [Source Diagnostics](Source-Diagnostics) | Parser/source drift events and publish gate semantics. |
 | [Anti-Static Freshness](Anti-Static-Freshness) | `generated_at_epoch_s`, `Date.now()`, 14/45-day gates. |
 | [Configuration](Configuration) | Recommended defaults, knobs, fallback behavior. |
-| [Release v0.3.2](Release-v0.3.2) | Release highlights, changed areas, verify commands. |
+| [Release v0.3.3](Release-v0.3.3) | Corrective source-evidence hardening, changed areas, verify commands. |
 | [Safe Exports and Clean Archives](Safe-Exports-and-Clean-Archives) | Source ZIP rules and validation. |
 | [Troubleshooting](Troubleshooting) | Check/action tables for common failures. |
 | [FAQ](FAQ) | Short answers to common questions. |
@@ -53,7 +53,9 @@ README is the quick entry. This wiki is the deep dive. Code, tests, workflows, a
 | Broad target | Existing devices currently target Windows 11 25H2. |
 | Special release | 26H1 is new-devices-only / excluded for existing devices. |
 | Quality baseline | `required_baseline_build` is the required B-release baseline. |
-| Latest observed | `latest_observed_build` can include newer Microsoft-observed rows. |
+| Release Health latest | `latest_build` is the Microsoft Release Health Current Versions value. |
+| Latest observed | `latest_observed_build` is newest supported public Microsoft evidence and can be newer. |
+| Caught-up state | `latest_build`, `latest_observed_build`, and `required_baseline_build` can all match when sources and baseline rules align. |
 | Local evidence | Build signals outrank display labels. |
 | WUA | Optional read-only explanatory signal. |
 | Trust | Public feed plus Ed25519 signature, not repository privacy. |
@@ -79,6 +81,7 @@ python -m win11_release_guard --check-public-pages
 | Pages changelog | https://avnsx.github.io/win11_release_guard/wiki/changelog/ |
 | Public policy JSON | https://avnsx.github.io/win11_release_guard/windows-release-policy.json |
 | Releases | https://github.com/Avnsx/win11_release_guard/releases |
+| Release v0.3.3 | [Release v0.3.3](Release-v0.3.3) |
 | Release v0.3.2 | [Release v0.3.2](Release-v0.3.2) |
 | License | https://github.com/Avnsx/win11_release_guard/blob/main/LICENSE.txt |
 

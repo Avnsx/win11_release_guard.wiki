@@ -8,9 +8,11 @@ Use this when investigating generator/parser drift, Microsoft source changes, At
 
 Source diagnostics explain the health of the policy inputs and generator
 interpretation, not the final compliance verdict by themselves. They collect
-Release Health, Atom feed, parser, and drift signals so an administrator can see
-whether the public Microsoft source data changed, whether enrichment arrived
-late, or whether a parser assumption needs attention.
+Release Health, Atom feed, Atom-linked Support article, unauthenticated MSRC
+CVRF, parser, and drift signals so an administrator can see whether the public
+Microsoft source data changed, whether enrichment arrived late, or whether a
+parser assumption needs attention. These signals never override the signed
+policy verdict or required baseline semantics.
 
 The dashboard severity tiles are filters over those generated events. Notices
 are visibility-only, warnings call out non-blocking drift or missing enrichment,
@@ -23,6 +25,8 @@ verdict authority.
 | --- | --- |
 | Microsoft Release Health HTML | Bytes, fetch time, newest current-version revision, newest release-history date. |
 | Microsoft Update History Atom feed | Bytes, newest Atom build, newest published/updated timestamps. |
+| Atom-linked Microsoft Support articles | Public release-note href evidence and deterministic article enrichment when available. |
+| Public MSRC CVRF data | Unauthenticated exact-KB security-update evidence when available. |
 | Parser | Structured events for missing/changed headers and table anomalies. |
 | Drift checks | Current table lag, Atom newer rows, generated-after-source age. |
 
@@ -36,23 +40,63 @@ verdict authority.
 
 Atom drift keeps Preview and out-of-band rows at `notice` severity even when the
 build number is newer than Release History. A newer non-preview build for the
-current broad target becomes `warning` only when reliable baseline evidence is
-present, because it may affect the required baseline after Microsoft source
-publication catches up. Missing or malformed Atom input is also `warning`; it is
-visible source-health degradation, not a silent condition.
+current broad target can become `warning` when it has a KB and safe
+Atom-provided `support.microsoft.com` article href. That warning is source
+context; it does not promote the build to `required_baseline_build`.
+Missing or malformed Atom input is also `warning`; it is visible source-health
+degradation, not a silent condition.
 
 Microsoft's public sources can arrive out of order. The Atom/Update History feed
-can expose a KB or build before the Release Health HTML release-history table is
-manually refreshed. That race is normal for Preview, out-of-band, unknown-family,
-non-broad-target, or incomplete Atom rows, so those rows stay `notice`. Missing
-KB metadata is an uncertainty marker, not permanent proof that a row is harmless.
-A row is treated as required-baseline drift only when it maps to the current
-broad target, is not Preview or out-of-band, and has reliable baseline evidence.
-In the current generator that evidence is an extracted KB plus the build/release
-mapping; another durable upstream marker would need tests before it could serve
-the same role. The `source_drift_unresolved_after_24h` event is reserved for
-warning/error drift that remains unresolved after the newest source timestamp,
-not for normal notice-only feed lag.
+can expose a KB or build before the Release Health HTML Current Versions or
+release-history tables are manually refreshed. That race is normal for Preview,
+out-of-band, unknown-family, non-broad-target, or incomplete Atom rows, so those
+rows stay `notice`. Missing KB metadata is an uncertainty marker, not permanent
+proof that a row is harmless.
+
+`latest_build` remains the Microsoft Release Health Current Versions value.
+`latest_observed_build` is the newest official observed public Microsoft build
+from supported sources and can be newer. `required_baseline_build` remains the
+compliance floor selected by signed baseline rules; latest-observed evidence
+alone does not change it. When Release Health catches up and the baseline rules
+select the same build, all three fields can legitimately be the same.
+
+Atom is discovery for public Support article hrefs. The generator fetches only
+safe Atom `alternate` links to `https://support.microsoft.com` article paths.
+It ignores `self` links, feed/API/search/download/static paths, non-support
+hosts, userinfo, unsafe ports, traversal patterns, and overlong URLs. Accepted
+evidence URLs allow no port or explicit `:443` and are canonicalized without
+tracking query strings or fragments. Legacy
+`/help/<digits>` paths remain valid only when Atom provided them directly; the
+generator does not synthesize `/help/<KB>` fallbacks. If an Atom KB row lacks a
+usable support href, the generator records `atom_support_article_href_missing`
+evidence. Direct or fixture-provided Atom links are revalidated before they
+become release-history `kb_url`, manifest metadata, dashboard links, or copied
+diagnostic JSON. Release History enrichment prefers Atom entries matching both
+KB and row build, then build-only evidence, and avoids ambiguous KB-only
+fallbacks. Support article text can provide human-readable KB context and
+explicit security wording only after validation confirms that the article URL,
+KB, expected build, and parseable applicability match the Atom record. Empty or
+unknown `Applies to` values are degraded, not mismatch proof by themselves. The
+article parser records bounded `applies_to` text and `applies_to_releases`
+when release values are parseable, and it stops heading/list extraction before
+unrelated sections such as prerequisites or known issues. If
+`applies_to_releases` explicitly excludes the expected release, article facts
+for that event are untrusted for summaries and Support-derived security labels.
+Public MSRC CVRF data provides higher-confidence exact-KB-token security
+classification when available; substring values such as `KB50941260`,
+`15094126`, or `5094126a` do not match `KB5094126`. Atom title buckets remain
+low-confidence labels; generic `OS Build(s)` wording is not security evidence.
+Exact-KB remediation evidence is still security evidence even when optional
+CVE, severity, or product fields are absent. Dashboard rows and copied visible
+JSON expose the security classification and evidence source, not CVE lists or
+counts. If validation is `mismatch`, the technical Atom diagnostic remains
+visible and the mismatch reasons are recorded, but article KB/title/build facts
+and Support-derived security wording are not trusted for the dashboard summary
+or `Security patch` tag. If validation is `degraded`, summaries stay
+Atom-grounded and include the compact degradation reason. The
+`source_drift_unresolved_after_24h` event is reserved for warning/error drift
+that remains unresolved after the newest source timestamp, not for normal
+notice-only feed lag.
 
 ## Diagnostic IDs
 
@@ -60,7 +104,23 @@ Source diagnostic IDs use stable event identity fields: severity, source,
 event kind/category, release, build family, build, KB article, affected target
 flags, and the source URL host/path when present. Generated timestamps, fetched
 timestamps, exact message wording, tag order, and display-only prose are not part
-of the normal ID basis.
+of the normal hash-ID basis.
+
+Supported ID forms are:
+
+| Form | Used for |
+| --- | --- |
+| `wrg-source-diagnostic-v1:<16 lowercase hex>` | Older and non-Atom diagnostics with deterministic hash identity. |
+| `wrg-source-diagnostic-v1:uuid:<canonical uuid>;id=<positive decimal>` | Atom-derived diagnostics when the Atom entry ID is a valid UUID plus public article ID. |
+
+Malformed, duplicate, missing, or legacy Atom IDs do not break generation; they
+fall back to the deterministic hash form.
+
+When one Atom entry produces multiple build/release diagnostic events, only the
+canonical unambiguous event keeps the full Atom-form ID. Sibling events use
+unique deterministic hash-form IDs built from Atom entry, release, build, kind,
+severity, KB, and source URL context while retaining `atom_entry_id`,
+`atom_support_article_id`, support URL, source URL, and article-id tag metadata.
 
 ## Publish Gate
 
@@ -78,12 +138,15 @@ The sync treats an issue as managed only when the body contains exactly one
 internal marker:
 
 ```text
-<!-- wrg-source-diagnostic-id: wrg-source-diagnostic-v1:<hash> -->
+<!-- wrg-source-diagnostic-id: <full source diagnostic ID> -->
 ```
 
 Labels, titles, and normal text that merely mention a diagnostic ID are ignored
 for mutation. Manual issues without that marker are not updated, commented,
-reopened, or closed by the sync.
+reopened, or closed by the sync. The body also contains
+`Source diagnostic ID: <full source diagnostic ID>` for human review. For
+Atom-derived diagnostics, the issue title appends the public article suffix,
+for example `[id=968480]`, while the marker and body keep the exact full ID.
 
 For managed open issues, the sync compares the current title, body, and labels
 with the desired diagnostic state. If they already match, the issue is left
@@ -106,6 +169,15 @@ legacy `internals: notices` label may still be searched only so older managed
 Notice issues with the exact body marker can be closed as stale. Labels alone do
 not make an issue managed; the internal body marker is required.
 
+The `required_baseline_matched_latest_observed` event is a dashboard-only
+notice emitted only when the active baseline-update notice exists. It explains
+that a real Release Health B-release required baseline has caught up to latest
+observed Microsoft evidence. It is never warning/error severity and is skipped
+by GitHub Issue sync. Expired or inactive baseline notice metadata does not
+fetch optional Support/MSRC enrichment solely for stale historical notice data.
+On stale static pages, local inline JavaScript hides an expired notice and
+removes the baseline grid class so the operational panels reflow.
+
 In the publish workflow, a GitHub Issues API, label, or permission failure in the
 sync step is published as static degraded metadata instead of blocking signed
 Pages output. The dashboard displays `Issue sync unavailable` from
@@ -121,11 +193,17 @@ issue.
 
 The small copy button above the diagnostic feed exports the rows visible at the
 time of the click as JSON to the local clipboard. The export includes severity,
-deterministic diagnostic ID, title, source, message, tags, optional static issue
-URL, the active filter, visible counts, and a short neutral context note. It is
-meant for technical lookup and handoff of the current dashboard state; it does
-not call GitHub, write browser-side data back to the repository, or change the
-signed policy verdict.
+deterministic diagnostic ID, title, source, technical message, tags, optional
+static issue URL, the active filter, visible counts, and a short neutral context
+note. When present, row export also includes additive enrichment fields such as
+`user_message`, `kb_update_bucket`, `is_security`,
+`security_evidence_source`, `support_article_url`,
+`support_article_validation_status`, `support_article_validation_reasons`,
+`support_article_expected_kb`, `support_article_expected_build`,
+`support_article_expected_release`, `support_article_applies_to_releases`,
+`atom_entry_id`, and `atom_support_article_id`. It is meant for technical lookup and handoff of the
+current dashboard state; it does not call GitHub, write browser-side data back
+to the repository, or change the signed policy verdict.
 
 For rehearsal runs, use `tools/sync_source_diagnostics_issues.py --dry-run` with
 `--dry-run-report-output` and `--dry-run-report-format json` or `markdown`.
@@ -138,13 +216,19 @@ Issues or writing tokens.
 | Symptom | Check | Action |
 | --- | --- | --- |
 | Current Versions parser fails. | Release Health table headers changed. | Update parser tests and code together. |
-| Atom feed has newer build than Release Health. | `atom_newer_than_release_history` event. | Inspect whether it is preview/OOB or missing B-release data. |
+| Atom feed has newer build than Release Health. | `atom_newer_than_release_history` event. | Inspect the KB, Support article href, build family, and whether latest observed remains informational. |
+| Atom KB row has no Support article href. | `atom_support_article_href_missing` event. | Treat as source evidence gap; do not add a `/help/<KB>` resolver. |
+| Atom row links only to feed/API/search/download/static, non-support, or traversal URL. | `atom_support_article_href_missing` event with no latest-observed advancement. | Treat as unsafe or non-article evidence; use only a safe Atom `alternate` Support article URL. |
+| Same KB appears in multiple Atom entries. | Build-aware Release History enrichment selects the entry matching the row build when available. | Do not trust first-match ordering; inspect build, source URL, preview/OOB flags, and timestamps. |
+| Support article KB/build/applies-to disagrees with Atom. | `support_article_enrichment_mismatch` event and validation reason codes. | Trust Atom KB/build/release and MSRC exact-KB evidence; do not use the mismatched article for summaries or Support-derived security labels. |
+| Required baseline catches up to latest observed build. | `baseline_update_notice` plus `required_baseline_matched_latest_observed` notice. | Treat as dashboard-only context; do not open or sync a GitHub Issue. |
 | Source diagnostics warning appears on dashboard. | Event kind and affected release/build. | Keep visible; only block if severity is error. |
 
 ## Verify
 
 ```powershell
 pytest -q tests/test_remote_policy.py tests/test_policy_generator.py tests/test_publish_policy_workflow.py
+pytest -q tests/test_source_diagnostics_issue_sync.py tests/test_source_diagnostics_issue_metadata.py
 python tools/generate_policy.py --release-health-html tests/fixtures/windows11-release-health.html --atom-feed tests/fixtures/windows11-atom.xml --output-dir site --write-index --write-manifest
 ```
 

@@ -20,7 +20,8 @@ private state, or decide signed policy semantics.
 | Section | Shows |
 | --- | --- |
 | Header | Product display name, program version, dashboard/wiki/repo links. |
-| Target cards | Broad target, required baseline, latest observed build. |
+| Target cards | Broad target, required baseline, latest observed build, and latest-observed evidence label. |
+| Baseline update notice | Dashboard-only notice when a real B-release required baseline catches up to latest observed evidence. |
 | Feed currency | Generated time, live age state, thresholds. |
 | Source diagnostics | Notice/warning/error filters, counts, source health tiles, drift or parser events. |
 | Excluded releases | Data-driven existing-device exclusion summary. |
@@ -57,7 +58,7 @@ The renderer surfaces broken internal links, missing `wiki/Home.md`, missing `_S
 
 ## Static Pages Changelog
 
-`CHANGELOG.md` remains manually maintained source of truth. The generator renders `/wiki/changelog/` plus per-version routes such as `/wiki/changelog/v0.3.2/`. `[Unreleased]` stays above release versions when present, newer versions are added above older versions, and historical sections remain visible for Pages changelog, release history, SEO, and auditability. Empty changelogs and non-standard h2 version headings stay visible in rendered HTML and are marked with generator warnings instead of being silently ignored.
+`CHANGELOG.md` remains manually maintained source of truth. The generator renders `/wiki/changelog/` plus per-version routes such as `/wiki/changelog/v0.3.3/` and historical `/wiki/changelog/v0.3.2/`. `[Unreleased]` stays above release versions when present, newer versions are added above older versions, and historical sections remain visible for Pages changelog, release history, SEO, and auditability. Empty changelogs and non-standard h2 version headings stay visible in rendered HTML and are marked with generator warnings instead of being silently ignored.
 
 ## Indexing Metadata
 
@@ -73,10 +74,55 @@ workflow-generated issue metadata contains a canonical
 warning/error `source_diagnostics.events` row. Derived UI rows, clear-state
 rows, and Notice events remain visible and filterable without ticket links.
 
+Rows may show a concise administrator-facing summary above the technical
+message. The technical message, source chip, tags, diagnostic ID, issue metadata,
+and copy-to-clipboard data remain available for triage. Atom-derived rows can
+carry fields such as `support_article_url`, `atom_entry_id`,
+`atom_support_article_id`, `kb_update_bucket`, `is_security`, and
+`security_evidence_source`.
+
 The dashboard never creates GitHub Issues and never calls the GitHub Issues API
 from browser JavaScript. Issue creation, update, reopen, and close operations
 belong only to GitHub Actions issue-sync workflows using the built-in
 `GITHUB_TOKEN` with minimal `issues: write` permission.
+
+`latest_build` on the signed policy remains the Microsoft Release Health Current
+Versions table value. The dashboard's `Latest observed` card can show a newer
+`latest_observed_build` from an Atom-linked Support article and labels that
+evidence source. This is informational context only; it does not change
+`required_baseline_build`. Once Release Health has caught up and baseline rules
+select the same build, all three build fields can legitimately show that same
+value.
+
+Atom is discovery for Support article hrefs, not a synthesized `/help/<KB>`
+resolver. The generator uses safe Atom `alternate` support article links,
+canonicalizes otherwise safe support URLs by stripping query strings and
+fragments, and revalidates direct or fixture-provided Atom links before they
+become release-history URLs, manifest metadata, dashboard links, or copied
+diagnostic JSON. Release History enrichment prefers Atom entries matching both
+KB and row build, then build-only evidence, and avoids ambiguous KB-only
+fallbacks. The generator validates fetched Support article URL, KB, build, and
+parseable applicability before trusting article facts, and keeps
+mismatch/degraded status visible in Source Diagnostics. Explicit
+`applies_to_releases` exclusions are untrusted for that event. MSRC CVRF joins
+require exact KB-token matches; substring matches and malformed/unavailable
+CVRF data must not silently become non-security proof.
+
+When the broad target's required baseline is selected from a real non-preview,
+non-OOB Release Health B-release row and catches up to
+`latest_observed_build`, the dashboard can render a blue/white baseline-update
+notice above `Policy Feed Currency` and `Source Diagnostics`. It is
+informational only, lasts 14 days from the source-derived official baseline
+date, labels Release Health date-only precision when Microsoft provides only a
+date, keeps the expiry marker hidden from the UI, and uses deterministic local
+summary text from Release Health, Atom, validated Support facts, and exact MSRC
+evidence. Expired or inactive notice metadata does not fetch optional
+Support/MSRC enrichment solely for stale historical notice data. If a static
+page ages past the hidden expiry marker, inline local JavaScript hides the
+notice and removes the grid class so the operational panels reflow without a
+blank row. It never calls an LLM, cloud API, GitHub runtime API, external
+JS/CSS/font/CDN, or changes the signed policy verdict, required baseline
+selection, issue sync, runtime client behavior, or `/api/v1` aliases.
 
 ## Rules
 
@@ -85,6 +131,7 @@ belong only to GitHub Actions issue-sync workflows using the built-in
 | Keep dashboard static and no-token. | Add backend runtime dependencies. |
 | Keep JavaScript inline and local. | Add external JS/CSS/fonts/CDNs. |
 | Keep public endpoints stable. | Break API aliases or published URL fields. |
+| Keep baseline-update notices informational. | Treat the notice as compliance logic or GitHub Issue input. |
 | Preserve source diagnostics visibility. | Hide parser/source drift events. |
 
 GitHub Actions schedules are best-effort platform automation and do not guarantee a refresh time. Treat live endpoint checks and generated timestamps as operational truth.
@@ -93,7 +140,7 @@ GitHub Actions schedules are best-effort platform automation and do not guarante
 
 ```powershell
 python tools/generate_policy.py --release-health-html tests/fixtures/windows11-release-health.html --atom-feed tests/fixtures/windows11-atom.xml --output-dir site --write-index --write-robots --write-sitemap --write-manifest
-pytest -q tests/test_pages_landing.py tests/test_policy_generator.py tests/test_wiki_markdown_links.py
+pytest -q tests/test_pages_landing.py tests/test_policy_generator.py tests/test_wiki_markdown_links.py tests/test_source_diagnostics_issue_metadata.py
 python -m win11_release_guard --check-public-pages
 ```
 
